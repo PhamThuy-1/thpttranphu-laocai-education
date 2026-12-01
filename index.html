@@ -2062,7 +2062,8 @@ function closeUploadDocModal() {
         switchBghTab(bghActiveTab);
       } else if (moduleKey === "students") {
         document.getElementById("students-section").classList.remove("hidden");
-        setupTeacherHomeroomClass();
+		setupTeacherHomeroomClass();
+        renderStudentsSection();
       } else if (moduleKey === "leave") {
         document.getElementById("leave-substitute-section").classList.remove("hidden");
         renderLeaveModule();
@@ -4714,92 +4715,51 @@ function onTtcmTeacherChange(selectEl) {
       }
     }
     // Tra cứu và thống kê vi phạm
+    // Tra cứu dữ liệu dataHS và đồng bộ trực tiếp sang ma trận thống kê VPHS
     async function queryViolations() {
-      const maHS = document.getElementById("filter-student-code").value.trim();
-      const hoTen = document.getElementById("filter-student-name").value.trim();
-      const startDate = document.getElementById("filter-start-date").value;
-      const endDate = document.getElementById("filter-end-date").value;
+      const maHS = document.getElementById("filter-student-code")?.value.trim() || "";
+      const hoTen = document.getElementById("filter-student-name")?.value.trim() || "";
+      const startDate = document.getElementById("filter-start-date")?.value || "";
+      const endDate = document.getElementById("filter-end-date")?.value || "";
       const classSelect = document.getElementById("filter-student-class");
       const selectedClass = classSelect ? classSelect.value.trim() : "";
-      const tbody = document.getElementById("stats-table-body");
-      tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Đang tra cứu dữ liệu từ sheet dataHS...</td></tr>`;
+
+      const tbody = document.getElementById("vphsSummaryTableBody");
+      const emptyState = document.getElementById("vphsEmptyStateContainer");
+      if (tbody) tbody.innerHTML = `<tr><td colspan="20" class="py-10 text-center text-slate-400">Đang tra cứu dữ liệu từ sheet dataHS...</td></tr>`;
+      if (emptyState) emptyState.classList.add("hidden");
+
       try {
         const result = await apiRequest("getStudentViolations", {
           maHS, hoTen, fromDate: startDate, toDate: endDate, className: selectedClass
         });
+
         let list = result.data || [];
-        console.log("=== DEBUG VPHS ===");
-        console.log("API response:", result);
-        console.log("API data:", result?.data);
-        console.log("First record:", result?.data?.[0]);
-
-        let list = Array.isArray(result)
-            ? result
-            : Array.isArray(result?.data)
-                ? result.data
-                : [];
-
-        console.log("Số bản ghi nhận được:", list.length);
-
-        if (list.length > 0) {
-            console.log("Các trường của bản ghi đầu tiên:", Object.keys(list[0]));
-            console.log("Danh sách lỗi:", list[0].errors);
-        }
         if (selectedClass) {
           list = list.filter(item => cleanStr(item.lop) === cleanStr(selectedClass));
         } else if (currentUser && currentUser.role !== "BGH" && currentUser.homeroom) {
           list = list.filter(item => cleanStr(item.lop) === cleanStr(currentUser.homeroom));
         }
+
         currentQueriedList = list;
         statsCurrentPage = 1;
-        renderStatsPaginatedTable();
-		vphsSyncAndRender(list);
+        vphsSyncAndRender(list);
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-rose-600">${err.message}</td></tr>`;
+        console.error("Lỗi tra cứu vi phạm:", err);
+        if (tbody) {
+          const safeMessage = String(err.message || err).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+          tbody.innerHTML = `<tr><td colspan="20" class="py-10 text-center text-rose-600">Không thể tải dữ liệu: ${safeMessage}</td></tr>`;
+        }
+        if (emptyState) emptyState.classList.add("hidden");
+        ["vphsKpiStudentCount", "vphsKpiTotalViolations"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = "—";
+        });
+        const topName = document.getElementById("vphsKpiTopViolationName");
+        const topStudent = document.getElementById("vphsKpiTopStudentName");
+        if (topName) topName.textContent = "—";
+        if (topStudent) topStudent.textContent = "—";
       }
-    }
-    function renderStatsPaginatedTable() {
-      const tbody = document.getElementById("stats-table-body");
-      const totalCountEl = document.getElementById("stats-total-count");
-      const pInfo = document.getElementById("stats-pagination-info");
-      const btnP = document.getElementById("stats-btn-prev");
-      const btnN = document.getElementById("stats-btn-next");
-      const totalItems = (currentQueriedList || []).length;
-      if (totalCountEl) totalCountEl.innerText = totalItems;
-      if (!currentQueriedList || totalItems === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Không có bản ghi vi phạm nào trong khoảng thời gian và bộ lọc đã chọn.</td></tr>`;
-        if (pInfo) pInfo.innerText = "Trang 1 / 1 (0 dòng)";
-        if (btnP) btnP.disabled = true;
-        if (btnN) btnN.disabled = true;
-        return;
-      }
-      const totalPages = Math.ceil(totalItems / statsItemsPerPage) || 1;
-      if (statsCurrentPage > totalPages) statsCurrentPage = totalPages;
-      const startIndex = (statsCurrentPage - 1) * statsItemsPerPage;
-      const pageItems = currentQueriedList.slice(startIndex, startIndex + statsItemsPerPage);
-      if (pInfo) pInfo.innerText = `Trang ${statsCurrentPage} / ${totalPages} (${totalItems} dòng)`;
-      if (btnP) btnP.disabled = (statsCurrentPage === 1);
-      if (btnN) btnN.disabled = (statsCurrentPage >= totalPages);
-      tbody.innerHTML = "";
-      pageItems.forEach((item, index) => {
-        const globalIndex = startIndex + index + 1;
-        const errBadges = (item.errors || []).map(e =>
-          `<span class="inline-block bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md text-[11px] font-bold mr-1 mb-1">
-            • ${e}
-          </span>`
-        ).join("");
-        tbody.innerHTML += `
-          <tr class="hover:bg-slate-50 transition border-b border-slate-100">
-            <td class="py-3 px-3.5 text-center font-bold text-slate-400">${globalIndex}</td>
-            <td class="py-3 px-3.5 font-bold text-indigo-700">${item.ngay}</td>
-            <td class="py-3 px-3.5 font-bold text-slate-800">${item.maHS}</td>
-            <td class="py-3 px-3.5 font-semibold text-slate-900">${item.hoTen}</td>
-            <td class="py-3 px-3.5 text-center font-bold text-slate-700">${item.lop}</td>
-            <td class="py-3 px-3.5">${errBadges || '<span class="text-slate-400 italic">Không có lỗi</span>'}</td>
-            <td class="py-3 px-3.5 text-center font-black text-rose-600">${(item.errors || []).length} lỗi</td>
-          </tr>
-        `;
-      });
     }
     // 6. Xuất file Nhật ký chi tiết
     function exportViolationsToExcel() {
