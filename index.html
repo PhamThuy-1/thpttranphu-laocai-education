@@ -2063,7 +2063,6 @@ function closeUploadDocModal() {
       } else if (moduleKey === "students") {
         document.getElementById("students-section").classList.remove("hidden");
 		setupTeacherHomeroomClass();
-        renderStudentsSection();
       } else if (moduleKey === "leave") {
         document.getElementById("leave-substitute-section").classList.remove("hidden");
         renderLeaveModule();
@@ -4735,6 +4734,23 @@ function onTtcmTeacherChange(selectEl) {
         });
 
         let list = result.data || [];
+        console.log("=== DEBUG VPHS ===");
+        console.log("API response:", result);
+        console.log("API data:", result?.data);
+        console.log("First record:", result?.data?.[0]);
+
+        let list = Array.isArray(result)
+            ? result
+            : Array.isArray(result?.data)
+                ? result.data
+                : [];
+
+        console.log("Số bản ghi nhận được:", list.length);
+
+        if (list.length > 0) {
+            console.log("Các trường của bản ghi đầu tiên:", Object.keys(list[0]));
+            console.log("Danh sách lỗi:", list[0].errors);
+        }
         if (selectedClass) {
           list = list.filter(item => cleanStr(item.lop) === cleanStr(selectedClass));
         } else if (currentUser && currentUser.role !== "BGH" && currentUser.homeroom) {
