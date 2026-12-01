@@ -2063,6 +2063,7 @@ function closeUploadDocModal() {
       } else if (moduleKey === "students") {
         document.getElementById("students-section").classList.remove("hidden");
 		setupTeacherHomeroomClass();
+        renderStudentsSection();
       } else if (moduleKey === "leave") {
         document.getElementById("leave-substitute-section").classList.remove("hidden");
         renderLeaveModule();
