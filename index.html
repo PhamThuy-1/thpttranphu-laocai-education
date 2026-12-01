@@ -716,60 +716,7 @@
             </div>
           </div>
         </div>
-        <!-- Bảng kết quả thống kê -->
-        <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-          <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-700">
-              Danh Sách Lỗi Vi Phạm Ghi Nhận (<span id="stats-total-count" class="text-indigo-600 font-extrabold">0</span> bản ghi)
-            </span>
-            <span class="text-[11px] text-slate-500">Tự động tổng hợp lỗi theo từng ngày vi phạm</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr class="bg-slate-100/70 text-slate-600 font-bold border-b border-slate-200 uppercase text-[11px]">
-                  <th class="py-3 px-3.5 w-14 text-center">STT</th>
-                  <th class="py-3 px-3.5 w-28">Ngày theo dõi</th>
-                  <th class="py-3 px-3.5 w-28">Mã HS</th>
-                  <th class="py-3 px-3.5 w-44">Họ và tên</th>
-                  <th class="py-3 px-3.5 w-20 text-center">Lớp</th>
-                  <th class="py-3 px-3.5">Các loại lỗi vi phạm ghi nhận</th>
-                  <th class="py-3 px-3.5 w-28 text-center">Tổng số lỗi</th>
-                </tr>
-              </thead>
-              <tbody id="stats-table-body" class="divide-y divide-slate-100">
-                <tr>
-                  <td colspan="7" class="py-8 text-center text-slate-400">Chọn thông tin và bấm "Lọc" để tra cứu lịch sử vi phạm.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <!-- THANH PHÂN TRANG DANH SÁCH VI PHẠM -->
-          <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-            <div class="flex items-center gap-2">
-              <span>Hiển thị mỗi trang:</span>
-              <select id="stats-page-size" onchange="changeStatsPageSize(this.value)" class="border border-slate-300 rounded px-2.5 py-1 bg-white focus:outline-none">
-                <option value="5">5 dòng</option>
-                <option value="10" selected>10 dòng</option>
-                <option value="20">20 dòng</option>
-                <option value="999">Tất cả</option>
-              </select>
-            </div>
-            <div class="flex items-center gap-3">
-              <span id="stats-pagination-info">Trang 1 / 1 (0 dòng)</span>
-              <div class="flex gap-1.5">
-                <button id="stats-btn-prev" onclick="prevStatsPage()" class="px-3 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-medium transition">
-                  ◀ Trước
-                </button>
-                <button id="stats-btn-next" onclick="nextStatsPage()" class="px-3 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed font-medium transition">
-                  Sau ▶
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-		  HTML
-        <!-- ==================== TỔNG HỢP VI PHẠM THEO HỌC SINH (TÍCH HỢP TỪ TỔNG HỢP VPHS) ==================== -->
+               <!-- ==================== TỔNG HỢP VI PHẠM THEO HỌC SINH (TÍCH HỢP TỪ TỔNG HỢP VPHS) ==================== -->
         <div id="vphsEmbeddedWrapper" class="space-y-4 pt-4 border-t-2 border-dashed border-slate-200">
           <!-- Thanh công cụ phụ: Chọn nhanh tuần/tháng + Ẩn cột 0 lỗi + Xuất bảng TH -->
           <div class="bg-slate-50/80 rounded-2xl border border-slate-200 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
