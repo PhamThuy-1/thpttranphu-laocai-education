@@ -768,6 +768,98 @@
             </div>
           </div>
         </div>
+		  HTML
+        <!-- ==================== TỔNG HỢP VI PHẠM THEO HỌC SINH (TÍCH HỢP TỪ TỔNG HỢP VPHS) ==================== -->
+        <div id="vphsEmbeddedWrapper" class="space-y-4 pt-4 border-t-2 border-dashed border-slate-200">
+          <!-- Thanh công cụ phụ: Chọn nhanh tuần/tháng + Ẩn cột 0 lỗi + Xuất bảng TH -->
+          <div class="bg-slate-50/80 rounded-2xl border border-slate-200 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-slate-600 mr-1">Chọn nhanh thời gian:</span>
+              <button type="button" data-vphs-preset="thisWeek" onclick="vphsSetDatePreset('thisWeek')"
+                class="vphs-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition">Tuần này</button>
+              <button type="button" data-vphs-preset="lastWeek" onclick="vphsSetDatePreset('lastWeek')"
+                class="vphs-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition">Tuần trước</button>
+              <button type="button" data-vphs-preset="thisMonth" onclick="vphsSetDatePreset('thisMonth')"
+                class="vphs-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition">Tháng này</button>
+              <button type="button" data-vphs-preset="lastMonth" onclick="vphsSetDatePreset('lastMonth')"
+                class="vphs-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition">Tháng trước</button>
+              <button type="button" data-vphs-preset="all" onclick="vphsSetDatePreset('all')"
+                class="vphs-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition">Toàn bộ</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 font-semibold cursor-pointer">
+                <input id="vphsHideEmptyColsCheckbox" type="checkbox" checked onchange="vphsRenderFromCurrentRecords()"
+                  class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>Chỉ hiện cột lỗi có phát sinh</span>
+              </label>
+
+              <button type="button" onclick="vphsExportSingleExcel()"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
+                <span>📥</span>
+                <span>Xuất Ma Trận VPHS (.xlsx)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 thẻ KPI tổng quan -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Học sinh vi phạm</p>
+              <p id="vphsKpiStudentCount" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+              <p id="vphsKpiStudentSub" class="text-xs text-slate-500 mt-1">Ghi nhận từ 0 lượt vi phạm</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tổng số lỗi vi phạm</p>
+              <p id="vphsKpiTotalViolations" class="text-2xl font-extrabold text-rose-600 mt-1">0</p>
+              <p class="text-xs text-slate-500 mt-1">Tổng lượt cộng dồn các mục</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Lỗi phổ biến nhất</p>
+              <p id="vphsKpiTopViolationName" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1.5 truncate">—</p>
+              <p id="vphsKpiTopViolationCount" class="text-xs font-semibold text-amber-600 mt-1">0 lượt vi phạm</p>
+            </div>
+
+            <div onclick="vphsOpenTopStudentDetail()"
+              class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-indigo-300 transition cursor-pointer">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">HS cần lưu ý nhất</p>
+              <p id="vphsKpiTopStudentName" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1.5 truncate">—</p>
+              <p id="vphsKpiTopStudentSub" class="text-xs font-semibold text-indigo-600 mt-1">0 lỗi</p>
+            </div>
+          </div>
+
+          <!-- Bảng Ma Trận Tổng Hợp Theo Học Sinh -->
+          <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs sm:text-sm font-extrabold text-slate-800">
+                  Bảng Tổng Hợp Vi Phạm Theo Từng Học Sinh
+                </h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">
+                  Bấm tiêu đề cột để sắp xếp • Bấm vào dòng học sinh để xem nhật ký lỗi chi tiết
+                </p>
+              </div>
+              <span id="vphsVisibleColumnsBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">
+                0 cột lỗi hiển thị
+              </span>
+            </div>
+
+            <div class="overflow-x-auto max-h-[540px]">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead id="vphsSummaryTableHead" class="bg-slate-100 text-slate-700 sticky top-0 z-20 border-b border-slate-200"></thead>
+                <tbody id="vphsSummaryTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+                <tfoot id="vphsSummaryTableFoot" class="bg-indigo-50/95 text-indigo-950 font-bold sticky bottom-0 z-20 border-t-2 border-indigo-200"></tfoot>
+              </table>
+            </div>
+
+            <div id="vphsEmptyStateContainer" class="hidden py-10 px-4 text-center bg-white">
+              <p class="text-sm font-bold text-slate-700">Không ghi nhận vi phạm nào!</p>
+              <p class="text-xs text-slate-500 mt-1">Không có dữ liệu vi phạm khớp với bộ lọc hiện tại.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
     <!-- VIEW 5: PHÂN HỆ ĐĂNG KÝ NGHỈ DẠY & DẠY THAY -->
@@ -4249,6 +4341,43 @@ function onTtcmTeacherChange(selectEl) {
               </tr>
             </table>
           </div>
+		  <!-- MODAL CHI TIẾT VI PHẠM CỦA 1 HỌC SINH -->
+<div id="vphsStudentDetailModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden">
+    <div class="bg-gradient-to-r from-indigo-800 to-slate-800 text-white px-6 py-4 flex items-center justify-between">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-indigo-200 font-semibold">Hồ sơ vi phạm chi tiết</span>
+        <h3 id="vphsModalStudentName" class="text-lg sm:text-xl font-bold mt-0.5">—</h3>
+      </div>
+      <button type="button" onclick="vphsCloseStudentDetailModal()" class="text-white/80 hover:text-white text-xl font-bold">✕</button>
+    </div>
+    <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs sm:text-sm">
+        <div><span class="text-slate-500 block text-xs">Mã HS</span><span id="vphsModalStudentId" class="font-bold text-slate-800">—</span></div>
+        <div><span class="text-slate-500 block text-xs">Lớp</span><span id="vphsModalStudentClass" class="font-bold text-indigo-700">—</span></div>
+        <div><span class="text-slate-500 block text-xs">Ngày sinh</span><span id="vphsModalStudentDob" class="font-semibold text-slate-800">—</span></div>
+        <div><span class="text-slate-500 block text-xs">Tổng lỗi</span><span id="vphsModalStudentTotalErrors" class="font-bold text-rose-600">0</span></div>
+      </div>
+      <div id="vphsModalViolationBadges" class="flex flex-wrap gap-2"></div>
+      <div class="border border-slate-200 rounded-xl overflow-hidden">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3.5 w-12">STT</th>
+              <th class="py-2.5 px-3.5 w-28">Ngày</th>
+              <th class="py-2.5 px-3.5">Chi tiết lỗi</th>
+              <th class="py-2.5 px-3.5 text-right w-24">Số lỗi</th>
+            </tr>
+          </thead>
+          <tbody id="vphsModalDailyHistoryBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+      <button type="button" onclick="vphsCloseStudentDetailModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">Đóng</button>
+    </div>
+  </div>
+</div>
         </body>
         </html>
       `;
@@ -4649,6 +4778,7 @@ function onTtcmTeacherChange(selectEl) {
         currentQueriedList = list;
         statsCurrentPage = 1;
         renderStatsPaginatedTable();
+		vphsSyncAndRender(list);  
       } catch (err) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-rose-600">${err.message}</td></tr>`;
       }
@@ -5203,6 +5333,312 @@ function setupAutoLoadTkbOnDateChange() {
   });
 }
 setupAutoLoadTkbOnDateChange();
+// ==================== LOGIC MA TRẬN TỔNG HỢP VPHS ====================
+    const vphsState = {
+      records: [],
+      violationColumns: [],
+      filteredStudents: [],
+      sortBy: "totalDesc",
+      topStudentObj: null
+    };
+
+    function vphsSyncAndRender(rawList) {
+      const colNames = (typeof ERROR_KEYS !== "undefined" && ERROR_KEYS.length > 0)
+        ? ERROR_KEYS
+        : ["Nghỉ có phép", "Nghỉ không phép", "Bỏ tiết", "Đi học muộn", "Vi phạm đồng phục", "Vi phạm nội quy", "Mất trật tự", "Không đeo thẻ", "Dùng điện thoại"];
+
+      vphsState.violationColumns = colNames.map((name, idx) => ({ index: idx, name }));
+
+      const studentMetaMap = new Map();
+      (typeof studentListFromSheet !== "undefined" ? studentListFromSheet : []).forEach(s => {
+        const key = `${String(s.lop || "").trim().toUpperCase()}__${String(s.maHS || "").trim().toLowerCase()}`;
+        studentMetaMap.set(key, s);
+      });
+
+      vphsState.records = (rawList || []).map(item => {
+        const cls = String(item.lop || "").trim().toUpperCase();
+        const maHS = String(item.maHS || "").trim();
+        const meta = studentMetaMap.get(`${cls}__${maHS.toLowerCase()}`) || {};
+
+        const violations = {};
+        vphsState.violationColumns.forEach(c => { violations[c.name] = 0; });
+
+        let rowTotal = 0;
+        (item.errors || []).forEach(errName => {
+          const cleanErr = String(errName || "").trim();
+          if (!cleanErr) return;
+          if (violations[cleanErr] !== undefined) {
+            violations[cleanErr] += 1;
+          } else {
+            vphsState.violationColumns.push({ index: vphsState.violationColumns.length, name: cleanErr });
+            violations[cleanErr] = 1;
+          }
+          rowTotal += 1;
+        });
+
+        return {
+          studentId: maHS || "—",
+          dateDisplay: String(item.ngay || "—"),
+          className: cls || "Chưa rõ",
+          fullName: String(item.hoTen || meta.hoTen || "—").trim(),
+          dob: meta.ngaySinh || "—",
+          violations,
+          rowTotal
+        };
+      }).filter(r => r.rowTotal > 0);
+
+      vphsRenderFromCurrentRecords();
+    }
+
+    function vphsToIso(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function vphsSetDatePreset(preset) {
+      const now = new Date();
+      let startIso = "";
+      let endIso = "";
+
+      if (preset === "thisWeek") {
+        const day = now.getDay();
+        const diff = day === 0 ? -6 : 1 - day;
+        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+        const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+        startIso = vphsToIso(mon);
+        endIso = vphsToIso(sun);
+      } else if (preset === "lastWeek") {
+        const day = now.getDay();
+        const diff = day === 0 ? -6 : 1 - day;
+        const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff - 7);
+        const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+        startIso = vphsToIso(mon);
+        endIso = vphsToIso(sun);
+      } else if (preset === "thisMonth") {
+        startIso = vphsToIso(new Date(now.getFullYear(), now.getMonth(), 1));
+        endIso = vphsToIso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      } else if (preset === "lastMonth") {
+        startIso = vphsToIso(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+        endIso = vphsToIso(new Date(now.getFullYear(), now.getMonth(), 0));
+      }
+
+      const startEl = document.getElementById("filter-start-date");
+      const endEl = document.getElementById("filter-end-date");
+      if (startEl) startEl.value = startIso;
+      if (endEl) endEl.value = endIso;
+
+      document.querySelectorAll(".vphs-preset-btn").forEach(btn => {
+        btn.className = btn.dataset.vphsPreset === preset
+          ? "vphs-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition"
+          : "vphs-preset-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition";
+      });
+
+      queryViolations();
+    }
+
+    function vphsToggleSort(mode) {
+      if (mode === "total") vphsState.sortBy = vphsState.sortBy === "totalDesc" ? "totalAsc" : "totalDesc";
+      else if (mode === "name") vphsState.sortBy = vphsState.sortBy === "nameAsc" ? "nameDesc" : "nameAsc";
+      else if (mode === "class") vphsState.sortBy = "classAsc";
+      else vphsState.sortBy = vphsState.sortBy === mode ? "totalDesc" : mode;
+      vphsRenderFromCurrentRecords();
+    }
+
+    function vphsEsc(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function vphsCompareVnName(a, b) {
+      const pa = String(a).trim().split(/\s+/);
+      const pb = String(b).trim().split(/\s+/);
+      const fa = pa[pa.length - 1] || "";
+      const fb = pb[pb.length - 1] || "";
+      return fa.localeCompare(fb, "vi") || String(a).localeCompare(String(b), "vi");
+    }
+
+    function vphsRenderFromCurrentRecords() {
+      const hideEmptyCols = document.getElementById("vphsHideEmptyColsCheckbox")?.checked ?? true;
+
+      const studentMap = new Map();
+      vphsState.records.forEach(rec => {
+        const key = (rec.studentId && rec.studentId !== "—")
+          ? `${rec.className}__${rec.studentId}`
+          : `${rec.className}__${rec.fullName.toLowerCase()}`;
+
+        if (!studentMap.has(key)) {
+          const totals = {};
+          vphsState.violationColumns.forEach(c => { totals[c.name] = 0; });
+          studentMap.set(key, {
+            uniqueKey: key,
+            studentId: rec.studentId,
+            fullName: rec.fullName,
+            className: rec.className,
+            dob: rec.dob,
+            violationTotals: totals,
+            totalErrors: 0,
+            history: []
+          });
+        }
+        const st = studentMap.get(key);
+        vphsState.violationColumns.forEach(c => {
+          const v = rec.violations[c.name] || 0;
+          st.violationTotals[c.name] = (st.violationTotals[c.name] || 0) + v;
+          st.totalErrors += v;
+        });
+        st.history.push(rec);
+      });
+
+      const students = Array.from(studentMap.values());
+      students.sort((a, b) => {
+        if (vphsState.sortBy === "totalDesc") return b.totalErrors - a.totalErrors || vphsCompareVnName(a.fullName, b.fullName);
+        if (vphsState.sortBy === "totalAsc") return a.totalErrors - b.totalErrors || vphsCompareVnName(a.fullName, b.fullName);
+        if (vphsState.sortBy === "nameAsc") return vphsCompareVnName(a.fullName, b.fullName);
+        if (vphsState.sortBy === "nameDesc") return vphsCompareVnName(b.fullName, a.fullName);
+        if (vphsState.sortBy === "classAsc") return a.className.localeCompare(b.className, "vi", { numeric: true });
+        if (vphsState.sortBy.startsWith("col_")) {
+          const colName = vphsState.sortBy.slice(4);
+          return (b.violationTotals[colName] || 0) - (a.violationTotals[colName] || 0);
+        }
+        return 0;
+      });
+
+      const colTotals = {};
+      vphsState.violationColumns.forEach(c => { colTotals[c.name] = 0; });
+      students.forEach(st => vphsState.violationColumns.forEach(c => { colTotals[c.name] += st.violationTotals[c.name] || 0; }));
+
+      const activeCols = hideEmptyCols
+        ? vphsState.violationColumns.filter(c => colTotals[c.name] > 0)
+        : vphsState.violationColumns;
+
+      vphsState.filteredStudents = students;
+
+      const grandTotal = students.reduce((s, x) => s + x.totalErrors, 0);
+      document.getElementById("vphsKpiStudentCount").textContent = students.length;
+      document.getElementById("vphsKpiStudentSub").textContent = `Ghi nhận từ ${vphsState.records.length} lượt vi phạm`;
+      document.getElementById("vphsKpiTotalViolations").textContent = grandTotal;
+
+      let topCol = "—", topCnt = 0;
+      Object.entries(colTotals).forEach(([k, v]) => { if (v > topCnt) { topCnt = v; topCol = k; } });
+      document.getElementById("vphsKpiTopViolationName").textContent = topCnt > 0 ? topCol : "—";
+      document.getElementById("vphsKpiTopViolationCount").textContent = `${topCnt} lượt vi phạm`;
+
+      if (students.length > 0) {
+        vphsState.topStudentObj = students[0];
+        document.getElementById("vphsKpiTopStudentName").textContent = students[0].fullName;
+        document.getElementById("vphsKpiTopStudentSub").textContent = `Lớp ${students[0].className} • ${students[0].totalErrors} lỗi (Xem chi tiết)`;
+      } else {
+        vphsState.topStudentObj = null;
+        document.getElementById("vphsKpiTopStudentName").textContent = "—";
+        document.getElementById("vphsKpiTopStudentSub").textContent = "0 lỗi";
+      }
+
+      document.getElementById("vphsVisibleColumnsBadge").textContent =
+        `${activeCols.length}/${vphsState.violationColumns.length} cột lỗi hiển thị`;
+
+      const thead = document.getElementById("vphsSummaryTableHead");
+      const tbody = document.getElementById("vphsSummaryTableBody");
+      const tfoot = document.getElementById("vphsSummaryTableFoot");
+      const emptyBox = document.getElementById("vphsEmptyStateContainer");
+
+      thead.innerHTML = `<tr class="text-[11px] font-bold uppercase text-slate-600">
+        <th class="py-3 px-3 text-center w-12 bg-slate-100 sticky left-0 z-30">STT</th>
+        <th class="py-3 px-3 w-24 bg-slate-100 sticky left-12 z-30">Mã HS</th>
+        <th onclick="vphsToggleSort('name')" class="py-3 px-3.5 min-w-[170px] bg-slate-100 sticky left-36 z-30 cursor-pointer">Họ và tên ⇅</th>
+        <th onclick="vphsToggleSort('class')" class="py-3 px-3 text-center w-20 cursor-pointer">Lớp</th>
+        ${activeCols.map(c => `<th onclick="vphsToggleSort('col_${vphsEsc(c.name)}')" class="py-3 px-2.5 text-center min-w-[105px] border-l border-slate-200 cursor-pointer">${vphsEsc(c.name)}</th>`).join("")}
+        <th onclick="vphsToggleSort('total')" class="py-3 px-3.5 text-center w-24 bg-indigo-100 text-indigo-900 sticky right-0 z-30 cursor-pointer">Tổng lỗi ⇅</th>
+      </tr>`;
+
+      if (students.length === 0) {
+        tbody.innerHTML = "";
+        tfoot.innerHTML = "";
+        emptyBox?.classList.remove("hidden");
+        return;
+      }
+      emptyBox?.classList.add("hidden");
+
+      tbody.innerHTML = students.map((st, idx) => `
+        <tr onclick="vphsOpenStudentDetailByKey('${vphsEsc(st.uniqueKey)}')" class="hover:bg-indigo-50/60 cursor-pointer transition">
+          <td class="py-2.5 px-3 text-center text-xs text-slate-500 bg-white sticky left-0 z-10">${idx + 1}</td>
+          <td class="py-2.5 px-3 text-xs font-mono text-slate-600 bg-white sticky left-12 z-10">${vphsEsc(st.studentId)}</td>
+          <td class="py-2.5 px-3.5 font-semibold text-slate-900 bg-white sticky left-36 z-10">${vphsEsc(st.fullName)}</td>
+          <td class="py-2.5 px-3 text-center text-xs font-semibold">${vphsEsc(st.className)}</td>
+          ${activeCols.map(c => {
+            const cnt = st.violationTotals[c.name] || 0;
+            return cnt > 0
+              ? `<td class="py-2.5 px-2.5 text-center border-l border-slate-100 font-bold text-rose-600 bg-rose-50/30">${cnt}</td>`
+              : `<td class="py-2.5 px-2.5 text-center border-l border-slate-100 text-slate-300">-</td>`;
+          }).join("")}
+          <td class="py-2.5 px-3.5 text-center font-extrabold text-rose-700 bg-indigo-50/70 sticky right-0 z-10">${st.totalErrors}</td>
+        </tr>
+      `).join("");
+
+      tfoot.innerHTML = `<tr>
+        <td colspan="3" class="py-3 px-4 text-right uppercase bg-indigo-50 sticky left-0 z-20">Tổng cộng (${students.length} HS)</td>
+        <td class="py-3 px-3 text-center bg-indigo-50">—</td>
+        ${activeCols.map(c => `<td class="py-3 px-2.5 text-center border-l border-indigo-200">${colTotals[c.name] || 0}</td>`).join("")}
+        <td class="py-3 px-3.5 text-center bg-indigo-100 sticky right-0 z-20">${grandTotal}</td>
+      </tr>`;
+    }
+
+    function vphsOpenStudentDetailByKey(key) {
+      const st = vphsState.filteredStudents.find(s => s.uniqueKey === key);
+      if (!st) return;
+      document.getElementById("vphsModalStudentName").textContent = st.fullName;
+      document.getElementById("vphsModalStudentId").textContent = st.studentId;
+      document.getElementById("vphsModalStudentClass").textContent = st.className;
+      document.getElementById("vphsModalStudentDob").textContent = st.dob;
+      document.getElementById("vphsModalStudentTotalErrors").textContent = `${st.totalErrors} lỗi`;
+
+      document.getElementById("vphsModalViolationBadges").innerHTML = vphsState.violationColumns
+        .filter(c => (st.violationTotals[c.name] || 0) > 0)
+        .map(c => `<span class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-800 border border-rose-200 text-xs font-semibold">${vphsEsc(c.name)}: <b>${st.violationTotals[c.name]}</b></span>`)
+        .join("");
+
+      document.getElementById("vphsModalDailyHistoryBody").innerHTML = st.history.map((h, i) => {
+        const desc = vphsState.violationColumns
+          .filter(c => (h.violations[c.name] || 0) > 0)
+          .map(c => `${c.name} (${h.violations[c.name]})`)
+          .join(", ");
+        return `<tr>
+          <td class="py-2.5 px-3.5 text-slate-500">${i + 1}</td>
+          <td class="py-2.5 px-3.5 font-semibold">${vphsEsc(h.dateDisplay)}</td>
+          <td class="py-2.5 px-3.5">${vphsEsc(desc)}</td>
+          <td class="py-2.5 px-3.5 text-right font-bold text-rose-600">${h.rowTotal}</td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("vphsStudentDetailModal").classList.remove("hidden");
+    }
+
+    function vphsOpenTopStudentDetail() {
+      if (vphsState.topStudentObj) vphsOpenStudentDetailByKey(vphsState.topStudentObj.uniqueKey);
+    }
+
+    function vphsCloseStudentDetailModal() {
+      document.getElementById("vphsStudentDetailModal").classList.add("hidden");
+    }
+
+    function vphsExportSingleExcel() {
+      if (typeof XLSX === "undefined") return alert("⚠️ Thư viện Excel chưa sẵn sàng!");
+      if (!vphsState.filteredStudents.length) return alert("Không có dữ liệu để xuất Excel.");
+
+      const headers = ["STT", "Mã HS", "Họ và tên", "Lớp", ...vphsState.violationColumns.map(c => c.name), "Tổng số lỗi"];
+      const rows = [headers];
+      vphsState.filteredStudents.forEach((st, idx) => {
+        rows.push([
+          idx + 1,
+          st.studentId,
+          st.fullName,
+          st.className,
+          ...vphsState.violationColumns.map(c => st.violationTotals[c.name] || 0),
+          st.totalErrors
+        ]);
+      });
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, "Ma_Tran_VPHS");
+      XLSX.writeFile(wb, `Ma_Tran_VPHS_${new Date().toLocaleDateString("vi-VN").replace(/\//g, "_")}.xlsx`);
+    }
 </script>
 <!-- MODAL: GIAO VIỆC HÀNG LOẠT CHO GIÁO VIÊN -->
   <div id="bulk-assign-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50 overflow-y-auto">
