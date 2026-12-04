@@ -1272,24 +1272,22 @@
         <div id="google-signin-btn"></div>
       </div>
 
-      <!-- 👇 DÁN THÊM ĐOẠN CODE 2 NÚT DEMO NÀY VÀO NGAY BÊN DƯỚI 👇 -->
-      <div class="pt-4 mt-2 border-t border-slate-100">
+     <!-- 👇 ĐOẠN CODE 2 NÚT DEMO ĐÃ SỬA CHUẨN 👇 -->
+      <div id="demo-login-wrapper" class="pt-4 mt-2 border-t border-slate-100">
         <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
           Hoặc trải nghiệm nhanh (Không cần tài khoản Google)
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button type="button" onclick="loginAsDemo('GV')" class="w-full py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl border border-indigo-200 transition flex items-center justify-center gap-1.5 shadow-sm">
+          <button type="button" onclick="loginWithDemo('DEMO_TOKEN_GV', this)" class="w-full py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl border border-indigo-200 transition flex items-center justify-center gap-1.5 shadow-sm">
             <span>👨‍🏫</span> Demo Giáo Viên
           </button>
-          <button type="button" onclick="loginAsDemo('BGH')" class="w-full py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs rounded-xl border border-amber-200 transition flex items-center justify-center gap-1.5 shadow-sm">
+          <button type="button" onclick="loginWithDemo('DEMO_TOKEN_BGH', this)" class="w-full py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs rounded-xl border border-amber-200 transition flex items-center justify-center gap-1.5 shadow-sm">
             <span>👑</span> Demo Ban Giám Hiệu
           </button>
         </div>
       </div>
       <!-- 👆 KẾT THÚC ĐOẠN DÁN THÊM 👆 -->
 
-    </div>
-  </div>
     </div>
   </div>
   <!-- MODAL: BÁO CÁO HOÀN THÀNH / NỘP TỆP MINH CHỨNG -->
