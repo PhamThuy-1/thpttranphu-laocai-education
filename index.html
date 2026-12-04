@@ -4267,7 +4267,7 @@ function onTtcmTeacherChange(selectEl) {
             </table>
             <div class="title-box">PHIẾU BÁO CÁO NGHỈ VÀ DẠY THAY, DẠY BÙ CHƯƠNG TRÌNH</div>
             <div style="margin-left: 15px; margin-bottom: 10px;">
-              <p class="info-line" style="padding-left: 50px;"><b>Kính gửi :</b>&nbsp;&nbsp; Ban Giám Hiệu trường THPT Trần Phú</p>
+              <p class="info-line" style="padding-left: 50px;"><b>Kính gửi :</b>&nbsp;&nbsp; Ban Giám Hiệu trường THPT X</p>
               <p class="info-line" style="padding-left: 110px;">Tổ Chuyên môn: ${ticket.department || ''}</p>
               <p class="info-line"><b>Tên tôi là:</b> ${ticket.teacherName}</p>
               <p class="info-line"><b>Giảng dạy môn :</b> ${ticket.subject}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Lớp dạy:</b> ${ticket.classesTeaching || 'Theo phân công'}</p>
@@ -4307,8 +4307,8 @@ function onTtcmTeacherChange(selectEl) {
               <tr>
                 <td style="padding-top: 70pt;"><b>${ticket.teacherName}</b></td>
                 <td style="padding-top: 70pt;"><b>${ttcmSigner}</b></td>
-                <td style="padding-top: 70pt;"><b>Dương Thị Bích Vân</b></td>
-                <td style="padding-top: 70pt;"><b>Hoàng Văn Chinh</b></td>
+                <td style="padding-top: 70pt;"><b>DTBV</b></td>
+                <td style="padding-top: 70pt;"><b>HVC</b></td>
               </tr>
             </table>
           </div>
@@ -4953,7 +4953,7 @@ function onTtcmTeacherChange(selectEl) {
           return p.length === 3 ? `${parseInt(p[2])}/${parseInt(p[1])}/${p[0]}` : dStr;
         };
         const excelRows = [];
-        excelRows.push(["", "TRƯỜNG THPT TRẦN PHÚ"]);
+        excelRows.push(["", "TRƯỜNG THPT X"]);
         excelRows.push(["", "", "", "", "BẢNG TỔNG HỢP THEO LỚP"]);
         excelRows.push(["", "", "", "", "VIỆC THEO DÕI NỀN NẾP HỌC SINH"]);
         excelRows.push([]);
