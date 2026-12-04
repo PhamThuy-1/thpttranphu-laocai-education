@@ -2134,6 +2134,8 @@ function closeUploadDocModal() {
 
     function isJwtTokenValid(token) {
       if (!token) return false;
+      // Cho phép giữ phiên đăng nhập giả lập khi tải lại trang (F5)
+      if (token === "DEMO_TOKEN_BGH" || token === "DEMO_TOKEN_GV") return true;
       try {
         const payloadBase64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
         const decoded = JSON.parse(atob(payloadBase64));
@@ -2141,6 +2143,30 @@ function closeUploadDocModal() {
         return decoded && decoded.exp && (decoded.exp * 1000 > Date.now() + 120000);
       } catch (e) {
         return false;
+      }
+    }
+
+    async function loginWithDemo(demoToken, btnEl) {
+      const oldHtml = btnEl ? btnEl.innerHTML : "";
+      const allDemoBtns = document.querySelectorAll("#demo-login-wrapper button");
+      allDemoBtns.forEach(b => b.disabled = true);
+      if (btnEl) btnEl.innerHTML = "⏳ Đang vào hệ thống...";
+
+      apiIdToken = demoToken;
+      localStorage.setItem("tranphu_id_token", apiIdToken);
+      setDataLoadStatus("Đang nạp dữ liệu trải nghiệm từ Google Sheets...");
+
+      try {
+        await fetchRemoteData();
+        closeLoginModal();
+      } catch (error) {
+        apiIdToken = "";
+        localStorage.removeItem("tranphu_id_token");
+        setDataLoadStatus(error.message, "error");
+        alert("Không thể đăng nhập tài khoản trải nghiệm: " + error.message);
+      } finally {
+        allDemoBtns.forEach(b => b.disabled = false);
+        if (btnEl) btnEl.innerHTML = oldHtml;
       }
     }
 
