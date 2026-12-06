@@ -1496,13 +1496,24 @@
           ? "mb-3 rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-700"
           : "mb-3 rounded-lg bg-indigo-50 px-4 py-2 text-sm text-indigo-700";
     }
-    async function apiRequest(action, payload = {}) {
+    // Các action CHỈ ĐỌC (không làm đổi dữ liệu) — phải khớp với API_READ_ACTIONS_ bên Apps Script
+    const API_READ_ACTIONS = new Set([
+      "getInitialData", "getData", "getStudentViolations", "getDiscipline", "getActionPlan",
+      "getActionPlanFile", "LayLichDayTheoNgay", "getSubstituteSuggestions", "GoiYDayBu",
+      "downloadKpiEvidence", "getSyncVersion"
+    ]);
+    let pendingWrites = 0;     // số thao tác ghi đang chạy (đồng bộ tự động sẽ tránh đụng vào)
+    let dataEpoch = 0;         // tăng mỗi khi dữ liệu cục bộ bị đổi => bỏ kết quả đồng bộ đã cũ
+    let lastWriteDoneAt = 0;   // thời điểm thao tác ghi gần nhất kết thúc
+    async function apiRequest(action, payload = {}, options = {}) {
       if (!SCRIPT_API_URL || SCRIPT_API_URL.includes("YOUR_DEPLOYED_ID_HERE")) {
         throw new Error("Chưa cấu hình URL triển khai Google Apps Script.");
       }
       if (!apiIdToken) throw new Error("Vui lòng đăng nhập bằng tài khoản Google của trường.");
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 90000);
+      const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || 90000);
+      const isWrite = !API_READ_ACTIONS.has(action);
+      if (isWrite) pendingWrites++;
       try {
         const response = await fetch(SCRIPT_API_URL, {
           method: "POST",
@@ -1518,6 +1529,11 @@
         return result;
       } finally {
         clearTimeout(timeoutId);
+        if (isWrite) {
+          pendingWrites = Math.max(0, pendingWrites - 1);
+          dataEpoch++;
+          lastWriteDoneAt = Date.now();
+        }
       }
     }
     function isBGH() {
@@ -1563,14 +1579,14 @@
     requestDB.onerror = function(e) {
       console.error("Lỗi mở IndexedDB:", e);
     };
-    function savePdfToDB(id, fileData, callback) {
+    function savePdfToDB(id, fileData, callback, version) {
       if (!dbPlan) {
         if (callback) callback();
         return;
       }
       const tx = dbPlan.transaction("pdf_files", "readwrite");
       const store = tx.objectStore("pdf_files");
-      store.put({ id: id, data: fileData });
+      store.put({ id: id, data: fileData, version: version || "" });
       tx.oncomplete = function() {
         if (callback) callback();
       };
@@ -1584,7 +1600,7 @@
       const store = tx.objectStore("pdf_files");
       const req = store.get(id);
       req.onsuccess = function() {
-        callback(req.result ? req.result.data : null);
+        callback(req.result ? req.result.data : null, req.result ? (req.result.version || "") : "");
       };
       req.onerror = function() {
         callback(null);
@@ -1867,7 +1883,7 @@ function closeUploadDocModal() {
             alert(`✅ ${res.message || 'Đã lưu kế hoạch thành công!'}`);
             closeUploadDocModal();
             renderActionPlanModule();
-          });
+          }, savedItem.updatedAt);
         } catch (err) {
           alert(`Lỗi khi tải tệp lên server: ${err.message}`);
         } finally {
@@ -1890,7 +1906,9 @@ function closeUploadDocModal() {
       document.getElementById('view-file-meta').innerText = `Cập nhật: ${item.updatedAt} • Phê duyệt bởi BGH`;
       const iframe = document.getElementById('pdf-viewer-frame');
       iframe.src = "about:blank";
-      getPdfFromDB(id, async function(fileData) {
+      getPdfFromDB(id, async function(cachedData, cachedVersion) {
+  // Chỉ dùng bản lưu tạm khi đúng phiên bản đang có trên Sheet (BGH thay file mới thì tải lại)
+  const fileData = (cachedData && cachedVersion === (item.updatedAt || "")) ? cachedData : null;
   const dataToShow = fileData || item.fileData;
   if (dataToShow && dataToShow.length > 100) {
     iframe.src = dataToShow;
@@ -1901,7 +1919,7 @@ function closeUploadDocModal() {
       if (res && res.fileData) {
         const base64PDF = "data:application/pdf;base64," + res.fileData;
         iframe.src = base64PDF;
-           savePdfToDB(id, base64PDF);
+           savePdfToDB(id, base64PDF, null, item.updatedAt || "");
       }
     } catch (err) {
       alert(`Không thể tải tệp từ Server: ${err.message}`);
@@ -1926,7 +1944,8 @@ function closeUploadDocModal() {
     alert("Mục này chưa có tệp để tải xuống!");
     return;
   }
-  getPdfFromDB(id, async function(fileData) {
+  getPdfFromDB(id, async function(cachedData, cachedVersion) {
+    const fileData = (cachedData && cachedVersion === (item.updatedAt || "")) ? cachedData : null;
     const dataToDownload = fileData || item.fileData;
     if (dataToDownload && dataToDownload.length > 100) {
       executeDownload(dataToDownload, item.fileName || `${item.title}.pdf`);
@@ -1936,7 +1955,7 @@ function closeUploadDocModal() {
         if (res && res.fileData) {
           const base64PDF = "data:application/pdf;base64," + res.fileData;
           executeDownload(base64PDF, item.fileName || `${item.title}.pdf`);
-          savePdfToDB(id, base64PDF);
+          savePdfToDB(id, base64PDF, null, item.updatedAt || "");
         }
       } catch (err) {
         alert(`Không thể tải tệp từ Server: ${err.message}`);
@@ -2270,6 +2289,8 @@ function closeUploadDocModal() {
       }
     }
 	  function logout() {
+      stopAutoSync();
+      lastAppliedParts = null;
       currentUser = null;
       apiIdToken = "";
 	  localStorage.removeItem("tranphu_id_token");
@@ -2291,13 +2312,48 @@ function closeUploadDocModal() {
       }
       goToHome();
     }
-    async function fetchRemoteData() {
+    // =============================================================
+    // NẠP DỮ LIỆU TỪ GOOGLE SHEETS
+    //  - fetchRemoteData()                : nạp đầy đủ (đăng nhập / mở lại trang)
+    //  - fetchRemoteData({ silent: true }): đồng bộ ngầm mỗi 15 giây, chỉ vẽ lại phần nào thực sự thay đổi
+    // =============================================================
+    let lastAppliedParts = null; // "dấu vân tay" từng nhóm dữ liệu của lần nạp gần nhất
+    function buildDataParts(json) {
+      return {
+        kpi: JSON.stringify([json.tasks, json.registrations]),
+        staff: JSON.stringify(json.staff),
+        leave: JSON.stringify(json.leaveRequests),
+        discipline: JSON.stringify(json.disciplines),
+        students: JSON.stringify([json.students]),
+        types: JSON.stringify(json.violationTypes),
+        plans: JSON.stringify([json.monthPlans, json.weekPlans]),
+        user: JSON.stringify(json.user)
+      };
+    }
+    async function fetchRemoteData(options = {}) {
+      const silent = Boolean(options && options.silent);
       if (!apiIdToken) {
-        setDataLoadStatus("Đăng nhập để tải dữ liệu trực tiếp từ Google Sheets.");
-        return;
+        if (!silent) setDataLoadStatus("Đăng nhập để tải dữ liệu trực tiếp từ Google Sheets.");
+        return false;
       }
-      setDataLoadStatus("Đang tải dữ liệu từ Google Sheets...");
-      const json = await apiRequest("getInitialData");
+      if (!silent) setDataLoadStatus("Đang tải dữ liệu từ Google Sheets...");
+      const epochAtStart = dataEpoch;
+      // Lấy mốc phiên bản TRƯỚC khi nạp dữ liệu: nếu có ai ghi xen giữa thì lần kiểm tra sau sẽ tải lại
+      let versionAtLoad = null;
+      if (!silent && autoSyncVersionSupported) {
+        try {
+          versionAtLoad = (await apiRequest("getSyncVersion", {}, { timeoutMs: 8000 })).version || null;
+        } catch (e) {
+          if (isSyncUnsupportedError(e)) autoSyncVersionSupported = false;
+        }
+      }
+      const json = await apiRequest("getInitialData", {}, silent ? { timeoutMs: 60000 } : {});
+      // Đồng bộ ngầm: nếu trong lúc chờ người dùng vừa lưu/mở form => bỏ kết quả này, chu kỳ sau thử lại
+      if (silent && !canApplySilentSync(epochAtStart)) return false;
+      if (!json.user) throw new Error("API không trả về danh tính đã xác thực.");
+      const parts = buildDataParts(json);
+      const prev = lastAppliedParts;
+      const changed = key => !prev || prev[key] !== parts[key];
       appData = {
         staff: json.staff,
         tasks: json.tasks,
@@ -2309,18 +2365,253 @@ function closeUploadDocModal() {
       };
       studentListFromSheet = json.students;
       ERROR_KEYS = json.violationTypes;
-      renderViolationTypeOptions();
       monthPlanData = json.monthPlans || monthPlanData;
       weekPlanData = json.weekPlans || weekPlanData;
-      if (!json.user) throw new Error("API không trả về danh tính đã xác thực.");
-      processUserSession(json.user, "");
-      setDataLoadStatus("Đã đồng bộ dữ liệu mới nhất từ Google Sheets.", "success");
-      if (currentModule === "students") setupTeacherHomeroomClass();
-      if (currentModule === "kpi_me") renderTeacherDashboard();
-      if (currentModule === "kpi_bgh") switchBghTab(bghActiveTab);
-      if (currentModule === "leave") renderLeaveModule();
-      if (currentModule === "actionplan") renderActionPlanModule();
+      lastAppliedParts = parts;
+      dataEpoch++;
+      if (!silent) {
+        renderViolationTypeOptions();
+        processUserSession(json.user, "");
+        setDataLoadStatus("Đã đồng bộ dữ liệu mới nhất từ Google Sheets.", "success");
+        if (currentModule === "students") setupTeacherHomeroomClass();
+        if (currentModule === "kpi_me") renderTeacherDashboard();
+        if (currentModule === "kpi_bgh") switchBghTab(bghActiveTab);
+        if (currentModule === "leave") renderLeaveModule();
+        if (currentModule === "actionplan") renderActionPlanModule();
+        autoSyncVersion = versionAtLoad;
+        autoSyncLastFullAt = Date.now();
+        startAutoSync();
+        return true;
+      }
+      // ----- Đồng bộ ngầm: chỉ cập nhật đúng phần đã thay đổi -----
+      if (changed("types")) renderViolationTypeOptions();
+      if (changed("user")) processUserSession(json.user, currentUser ? currentUser.avatar : "");
+      if (changed("kpi") || changed("leave")) {
+        checkSubstituteNotifications();
+        updateKpiNotificationBadge();
+      }
+      switch (currentModule) {
+        case "kpi_me":
+          if (changed("kpi")) renderTeacherDashboard();
+          break;
+        case "kpi_bgh":
+          if (changed("kpi") || changed("staff")) switchBghTab(bghActiveTab);
+          break;
+        case "leave":
+          if (changed("leave") || changed("staff")) renderLeaveModule();
+          break;
+        case "students":
+          if (changed("students")) refreshStudentLookupsSilently();
+          break;
+        case "actionplan":
+          if (changed("plans")) renderActionPlanModule();
+          break;
+      }
+      return true;
     }
+    // Cập nhật danh sách lớp / gợi ý học sinh mà KHÔNG xóa những gì người dùng đang nhập
+    function refreshStudentLookupsSilently() {
+      const allClasses = [...new Set((studentListFromSheet || []).map(s => String(s.lop || '').trim()).filter(Boolean))].sort();
+      const filterClassSelect = document.getElementById("filter-student-class");
+      if (filterClassSelect) {
+        const keep = filterClassSelect.value;
+        filterClassSelect.innerHTML = '<option value="">-- Tất cả các lớp --</option>';
+        allClasses.forEach(cls => {
+          const opt = document.createElement("option");
+          opt.value = cls;
+          opt.innerText = cls;
+          filterClassSelect.appendChild(opt);
+        });
+        filterClassSelect.value = allClasses.includes(keep) ? keep : "";
+      }
+      if (currentUser && currentUser.role === "BGH") populateBghClassList();
+      const classInput = document.getElementById("input-student-class");
+      const dataList = document.getElementById("student-suggestions");
+      if (dataList && classInput && classInput.value) {
+        dataList.innerHTML = "";
+        (studentListFromSheet || [])
+          .filter(s => cleanStr(s.lop) === cleanStr(classInput.value))
+          .forEach(s => {
+            const opt = document.createElement("option");
+            opt.value = s.hoTen;
+            opt.dataset.code = s.maHS;
+            dataList.appendChild(opt);
+          });
+      }
+    }
+
+    // =============================================================
+    // ĐỒNG BỘ TỰ ĐỘNG MỖI 15 GIÂY
+    //  Mỗi 15 giây client hỏi server "dữ liệu có đổi không?" (rất nhẹ).
+    //  Có đổi => tải lại và vẽ lại màn hình đang mở (KPI, nghỉ dạy/dạy thay, học sinh,
+    //  kế hoạch). Tạm hoãn nếu người dùng đang mở form / đang gõ / có ô chưa lưu.
+    // =============================================================
+    const AUTO_SYNC_INTERVAL_MS = 15000;              // chu kỳ đồng bộ: 15 giây
+    const AUTO_SYNC_FULL_REFRESH_MS = 5 * 60 * 1000;  // lưới an toàn: tối thiểu 5 phút tải lại toàn bộ 1 lần
+    const AUTO_SYNC_TYPING_GRACE_MS = 10000;          // sau lần gõ phím cuối, đợi 10 giây mới vẽ lại
+    const AUTO_SYNC_AFTER_WRITE_MS = 2000;            // vừa lưu xong thì đợi 2 giây
+    const AUTO_SYNC_MODAL_IDS = [
+      "upload-doc-modal", "view-doc-modal", "evidence-modal", "task-modal",
+      "create-leave-modal", "ttcm-assign-modal", "bulk-assign-modal", "vphsStudentDetailModal"
+    ];
+    let autoSyncTimer = null;
+    let autoSyncRunning = false;
+    let autoSyncVersion = null;
+    let autoSyncVersionSupported = true;
+    let autoSyncLastFullAt = 0;
+    let lastUserInputAt = 0;
+    let violationQuerySeq = 0;
+    document.addEventListener("input", () => { lastUserInputAt = Date.now(); }, true);
+
+    function isAuthError(err) {
+      return /đăng nhập|hết hạn|xác thực/i.test(String((err && err.message) || err || ""));
+    }
+    function isSyncUnsupportedError(err) {
+      // Apps Script chưa được cập nhật/triển khai lại bản mới => chuyển sang tải toàn bộ mỗi chu kỳ
+      return /không có quyền|không được hỗ trợ/i.test(String((err && err.message) || err || ""));
+    }
+    function getActiveModuleSection() {
+      const ids = {
+        kpi_me: "teacher-section", kpi_bgh: "bgh-section", students: "students-section",
+        leave: "leave-substitute-section", actionplan: "actionplan-section"
+      };
+      return ids[currentModule] ? document.getElementById(ids[currentModule]) : null;
+    }
+    function hasUnsavedRowInput(section) {
+      if (!section) return false;
+      const fields = section.querySelectorAll("tbody input, tbody select, tbody textarea");
+      for (const el of fields) {
+        if (el.disabled) continue;
+        if (el.tagName === "SELECT") {
+          if (Array.from(el.options).some(o => o.selected !== o.defaultSelected)) return true;
+        } else if (el.type === "checkbox" || el.type === "radio") {
+          if (el.checked !== el.defaultChecked) return true;
+        } else if (el.type !== "button" && el.type !== "submit" && el.value !== el.defaultValue) {
+          return true;
+        }
+      }
+      return false;
+    }
+    function isUserEditing() {
+      const modalOpen = AUTO_SYNC_MODAL_IDS.some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      });
+      if (modalOpen) return true;
+      const ae = document.activeElement;
+      const typingNow = ae && (ae.tagName === "TEXTAREA" ||
+        (ae.tagName === "INPUT" && !["button", "submit", "checkbox", "radio"].includes(ae.type)));
+      if (typingNow && Date.now() - lastUserInputAt < AUTO_SYNC_TYPING_GRACE_MS) return true;
+      return hasUnsavedRowInput(getActiveModuleSection());
+    }
+    function canApplySilentSync(epochAtStart) {
+      return Boolean(apiIdToken && currentUser) &&
+        dataEpoch === epochAtStart &&
+        pendingWrites === 0 &&
+        Date.now() - lastWriteDoneAt > AUTO_SYNC_AFTER_WRITE_MS &&
+        !isUserEditing();
+    }
+    function setSyncIndicator(state, text) {
+      let el = document.getElementById("auto-sync-indicator");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "auto-sync-indicator";
+        el.className = "no-print";
+        el.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:40;padding:4px 12px;border-radius:9999px;" +
+          "font-size:11px;font-weight:600;border:1px solid;box-shadow:0 1px 2px rgba(0,0,0,.08);pointer-events:none;";
+        document.body.appendChild(el);
+      }
+      const styles = {
+        ok: ["#ecfdf5", "#a7f3d0", "#047857"],
+        syncing: ["#eef2ff", "#c7d2fe", "#4338ca"],
+        paused: ["#fffbeb", "#fde68a", "#b45309"],
+        error: ["#fff1f2", "#fecdd3", "#be123c"]
+      };
+      const [bg, border, color] = styles[state] || styles.ok;
+      el.style.background = bg;
+      el.style.borderColor = border;
+      el.style.color = color;
+      el.textContent = text;
+    }
+    function nowClock() {
+      return new Date().toLocaleTimeString("vi-VN", { hour12: false });
+    }
+    async function autoSyncTick() {
+      if (!autoSyncTimer || autoSyncRunning) return;
+      if (!apiIdToken || !currentUser) return;
+      if (document.hidden || navigator.onLine === false) return;
+      if (pendingWrites > 0) return;
+      if (isUserEditing()) {
+        setSyncIndicator("paused", "⏸ Tạm dừng đồng bộ — đang nhập liệu");
+        return;
+      }
+      autoSyncRunning = true;
+      try {
+        let needFull = false;
+        let newVersion = null;
+        if (autoSyncVersionSupported) {
+          try {
+            const res = await apiRequest("getSyncVersion", {}, { timeoutMs: 20000 });
+            newVersion = res.version || null;
+            needFull = newVersion === null || newVersion !== autoSyncVersion;
+          } catch (err) {
+            if (isAuthError(err) || !isSyncUnsupportedError(err)) throw err;
+            console.warn("Apps Script chưa có action getSyncVersion — chuyển sang tải toàn bộ mỗi chu kỳ.");
+            autoSyncVersionSupported = false;
+            needFull = true;
+          }
+        } else {
+          needFull = true;
+        }
+        if (Date.now() - autoSyncLastFullAt >= AUTO_SYNC_FULL_REFRESH_MS) needFull = true;
+        if (!needFull) {
+          setSyncIndicator("ok", `🟢 Đã đồng bộ ${nowClock()}`);
+          return;
+        }
+        setSyncIndicator("syncing", "🔄 Đang đồng bộ...");
+        const applied = await fetchRemoteData({ silent: true });
+        if (applied === false) {
+          setSyncIndicator("paused", "⏸ Tạm dừng đồng bộ — đang nhập liệu");
+          return; // giữ nguyên autoSyncVersion => chu kỳ sau tự thử lại
+        }
+        if (newVersion !== null) autoSyncVersion = newVersion;
+        autoSyncLastFullAt = Date.now();
+        // Dữ liệu vi phạm học sinh không nằm trong getInitialData => tra cứu lại nếu đang xem thống kê
+        const statsTab = document.getElementById("student-tab-stats");
+        if (currentModule === "students" && statsTab && !statsTab.classList.contains("hidden")) {
+          await queryViolations({ silent: true });
+        }
+        setSyncIndicator("ok", `🟢 Đã đồng bộ ${nowClock()}`);
+      } catch (err) {
+        console.warn("Đồng bộ tự động thất bại:", err);
+        if (isAuthError(err)) {
+          stopAutoSync();
+          setSyncIndicator("error", "🔒 Phiên đăng nhập đã hết hạn — vui lòng đăng nhập lại");
+        } else {
+          setSyncIndicator("error", "⚠️ Mất kết nối — sẽ tự thử lại");
+        }
+      } finally {
+        autoSyncRunning = false;
+      }
+    }
+    function startAutoSync() {
+      if (autoSyncTimer) return;
+      autoSyncTimer = setInterval(autoSyncTick, AUTO_SYNC_INTERVAL_MS);
+      setSyncIndicator("ok", `🟢 Đã đồng bộ ${nowClock()}`);
+    }
+    function stopAutoSync() {
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      autoSyncTimer = null;
+      autoSyncRunning = false;
+      autoSyncVersion = null;
+      autoSyncLastFullAt = 0;
+      const el = document.getElementById("auto-sync-indicator");
+      if (el && !el.textContent.includes("hết hạn")) el.remove();
+    }
+    // Quay lại tab / có mạng trở lại => kiểm tra ngay, không phải chờ hết 15 giây
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) autoSyncTick(); });
+    window.addEventListener("online", () => autoSyncTick());
+
     function renderAppView() {
       document.getElementById("nav-guest-box").classList.add("hidden");
       document.getElementById("user-info-bar").classList.remove("hidden");
@@ -4735,7 +5026,9 @@ function onTtcmTeacherChange(selectEl) {
     }
     // Tra cứu và thống kê vi phạm
     // Tra cứu dữ liệu dataHS và đồng bộ trực tiếp sang ma trận thống kê VPHS
-    async function queryViolations() {
+    async function queryViolations(options) {
+      const silent = Boolean(options && options.silent);
+      const mySeq = ++violationQuerySeq;
       const maHS = document.getElementById("filter-student-code")?.value.trim() || "";
       const hoTen = document.getElementById("filter-student-name")?.value.trim() || "";
       const startDate = document.getElementById("filter-start-date")?.value || "";
@@ -4745,14 +5038,17 @@ function onTtcmTeacherChange(selectEl) {
 
       const tbody = document.getElementById("vphsSummaryTableBody");
       const emptyState = document.getElementById("vphsEmptyStateContainer");
-      if (tbody) tbody.innerHTML = `<tr><td colspan="20" class="py-10 text-center text-slate-400">Đang tra cứu dữ liệu từ sheet dataHS...</td></tr>`;
-      if (emptyState) emptyState.classList.add("hidden");
+      if (!silent) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="20" class="py-10 text-center text-slate-400">Đang tra cứu dữ liệu từ sheet dataHS...</td></tr>`;
+        if (emptyState) emptyState.classList.add("hidden");
+      }
 
       try {
         const result = await apiRequest("getStudentViolations", {
           maHS, hoTen, fromDate: startDate, toDate: endDate, className: selectedClass
         });
 
+        if (mySeq !== violationQuerySeq) return; // đã có lần tra cứu mới hơn => bỏ kết quả cũ
         let list = result.data || [];
         if (selectedClass) {
           list = list.filter(item => cleanStr(item.lop) === cleanStr(selectedClass));
@@ -4760,11 +5056,13 @@ function onTtcmTeacherChange(selectEl) {
           list = list.filter(item => cleanStr(item.lop) === cleanStr(currentUser.homeroom));
         }
 
+        if (silent && JSON.stringify(list) === JSON.stringify(currentQueriedList)) return; // không đổi => khỏi vẽ lại
         currentQueriedList = list;
-        statsCurrentPage = 1;
+        if (!silent) statsCurrentPage = 1;
         vphsSyncAndRender(list);
       } catch (err) {
         console.error("Lỗi tra cứu vi phạm:", err);
+        if (silent) return; // đồng bộ ngầm lỗi thì giữ nguyên bảng đang hiển thị
         if (tbody) {
           const safeMessage = String(err.message || err).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
           tbody.innerHTML = `<tr><td colspan="20" class="py-10 text-center text-rose-600">Không thể tải dữ liệu: ${safeMessage}</td></tr>`;
