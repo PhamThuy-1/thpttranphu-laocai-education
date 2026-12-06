@@ -395,6 +395,13 @@
               <p class="text-xs text-slate-500 mt-0.5">Tự động ưu tiên: Chờ nghiệm thu, Quá hạn, Chưa đến hạn, Đã xong.</p>
             </div>
           </div>
+<div id="bgh-grade-tabs" class="flex flex-wrap gap-2 p-3 border-b border-slate-100 bg-slate-50 text-xs">
+            <button type="button" onclick="switchBghGradeTab('done')" id="bgh-grade-tab-done" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">✅ Đã hoàn thành <span id="bgh-grade-count-done" class="font-bold">0</span></button>
+            <button type="button" onclick="switchBghGradeTab('overdue')" id="bgh-grade-tab-overdue" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">🚨 Quá hạn <span id="bgh-grade-count-overdue" class="font-bold">0</span></button>
+            <button type="button" onclick="switchBghGradeTab('upcoming')" id="bgh-grade-tab-upcoming" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">⏰ Sắp tới hạn <span id="bgh-grade-count-upcoming" class="font-bold">0</span></button>
+            <button type="button" onclick="switchBghGradeTab('incomplete')" id="bgh-grade-tab-incomplete" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">⚙️ Chưa hoàn thành <span id="bgh-grade-count-incomplete" class="font-bold">0</span></button>
+            <button type="button" onclick="switchBghGradeTab('all')" id="bgh-grade-tab-all" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">📑 Chi tiết &amp; điểm số <span id="bgh-grade-count-all" class="font-bold">0</span></button>
+          </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm table-fixed">
   <thead>
@@ -3073,6 +3080,23 @@ function closeUploadDocModal() {
       bghPage++;
       renderBGHGradingTable();
     }
+    let bghGradeTab = "incomplete";
+    const BGH_GRADE_TAB_IDS = ["done", "overdue", "upcoming", "incomplete", "all"];
+    function updateBghGradeTabStyles() {
+      BGH_GRADE_TAB_IDS.forEach(k => {
+        const btn = document.getElementById(`bgh-grade-tab-${k}`);
+        if (!btn) return;
+        btn.className = k === bghGradeTab
+          ? "px-3 py-1.5 rounded-lg bg-white text-indigo-600 border border-indigo-300 shadow-sm font-bold transition flex items-center gap-1.5"
+          : "px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5";
+      });
+    }
+    function switchBghGradeTab(tab) {
+      bghGradeTab = BGH_GRADE_TAB_IDS.includes(tab) ? tab : "incomplete";
+      bghPage = 1;
+      updateBghGradeTabStyles();
+      renderBGHGradingTable();
+    }
     function renderBGHGradingTable() {
       const tbody = document.getElementById("bgh-grading-table");
       if (!tbody) return;
@@ -3084,7 +3108,7 @@ function closeUploadDocModal() {
         if (pInfo) pInfo.innerText = "Trang 1 / 1 (0 việc)";
         return;
       }
-      const processed = appData.registrations.map((r, index) => {
+      let processed = appData.registrations.map((r, index) => {
         const task = appData.tasks.find(t => cleanStr(t.id) === cleanStr(r.taskId)) || {};
         const deadlineDate = parseDateSafe(task.deadline);
         const isDone = (r.finalScore !== null && r.finalScore !== "" && !isNaN(Number(r.finalScore)));
@@ -3102,8 +3126,23 @@ function closeUploadDocModal() {
           priority = 2;
           statusBadge = `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-300 whitespace-nowrap">🚨 Quá hạn</span>`;
         }
-        return { reg: r, task, priority, statusBadge, originalIndex: index, deadline: task.deadline || "--" };
+        const soonLimit = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+        const isUpcoming = !isDone && !isOverdue && Boolean(deadlineDate) && deadlineDate <= soonLimit;
+        return { reg: r, task, priority, statusBadge, originalIndex: index, deadline: task.deadline || "--", isDone, isOverdue, isUpcoming };
       });
+      const gradeFilters = {
+        all: () => true,
+        done: i => i.isDone,
+        overdue: i => i.isOverdue,
+        upcoming: i => i.isUpcoming,
+        incomplete: i => !i.isDone
+      };
+      BGH_GRADE_TAB_IDS.forEach(k => {
+        const el = document.getElementById(`bgh-grade-count-${k}`);
+        if (el) el.innerText = processed.filter(gradeFilters[k]).length;
+      });
+      updateBghGradeTabStyles();
+      processed = processed.filter(gradeFilters[bghGradeTab] || gradeFilters.incomplete);
       processed.sort((a, b) => a.priority - b.priority || a.originalIndex - b.originalIndex);
       const totalPages = Math.ceil(processed.length / bghItemsPerPage) || 1;
       if (bghPage > totalPages) bghPage = totalPages;
