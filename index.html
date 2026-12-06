@@ -392,15 +392,12 @@
           <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 class="font-bold text-slate-900 text-base">Danh Sách Nhiệm Vụ Cần Chấm Điểm</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Tự động ưu tiên: Chờ nghiệm thu, Quá hạn, Chưa đến hạn, Đã xong.</p>
             </div>
           </div>
 <div id="bgh-grade-tabs" class="flex flex-wrap gap-2 p-3 border-b border-slate-100 bg-slate-50 text-xs">
             <button type="button" onclick="switchBghGradeTab('done')" id="bgh-grade-tab-done" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">✅ Đã hoàn thành <span id="bgh-grade-count-done" class="font-bold">0</span></button>
             <button type="button" onclick="switchBghGradeTab('overdue')" id="bgh-grade-tab-overdue" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">🚨 Quá hạn <span id="bgh-grade-count-overdue" class="font-bold">0</span></button>
-            <button type="button" onclick="switchBghGradeTab('upcoming')" id="bgh-grade-tab-upcoming" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">⏰ Sắp tới hạn <span id="bgh-grade-count-upcoming" class="font-bold">0</span></button>
-            <button type="button" onclick="switchBghGradeTab('incomplete')" id="bgh-grade-tab-incomplete" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">⚙️ Chưa hoàn thành <span id="bgh-grade-count-incomplete" class="font-bold">0</span></button>
-            <button type="button" onclick="switchBghGradeTab('all')" id="bgh-grade-tab-all" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">📑 Chi tiết &amp; điểm số <span id="bgh-grade-count-all" class="font-bold">0</span></button>
+            <button type="button" onclick="switchBghGradeTab('incomplete')" id="bgh-grade-tab-incomplete" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition flex items-center gap-1.5">⚙️ Đang chờ chấm điểm <span id="bgh-grade-count-incomplete" class="font-bold">0</span></button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm table-fixed">
@@ -420,15 +417,6 @@
 </table>
           </div>
           <div class="p-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-            <div class="flex items-center gap-2">
-              <span>Hiển thị mỗi trang:</span>
-              <select id="bgh-page-size" onchange="changeBghPageSize(this.value)" class="border border-slate-300 rounded px-2.5 py-1 bg-white focus:outline-none">
-                <option value="5">5 việc</option>
-                <option value="10" selected>10 việc</option>
-                <option value="20">20 việc</option>
-                <option value="999">Tất cả</option>
-              </select>
-            </div>
             <div class="flex items-center gap-3">
               <span id="bgh-pagination-info">Trang 1 / 1 (0 việc)</span>
               <div class="flex gap-1.5">
