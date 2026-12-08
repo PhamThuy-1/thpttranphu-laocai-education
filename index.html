@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cổng Thông Tin & Quản Lý Toàn Diện - THPT X</title>
+  <title>Cổng Thông Tin & Quản Lý Toàn Diện - THPT Trần Phú</title>
   <!-- Tailwind CSS & Google Fonts -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Times+New+Roman&display=swap" rel="stylesheet">
@@ -40,7 +40,7 @@
         <img src="logo.jpg" alt="Logo THPT Trần Phú" class="w-10 h-10 object-contain rounded-full shadow-md border border-slate-200 bg-white p-0.5" onerror="this.src='https://placehold.co/80x80?text=THPT'">
         <div>
           <h1 class="text-base font-bold text-slate-900 leading-tight">CỔNG THÔNG TIN & ĐIỀU HÀNH</h1>
-          <p class="text-xs text-slate-500">Trường THPT X - Tỉnh Lào Cai</p>
+          <p class="text-xs text-slate-500">Trường THPT Trần Phú - Tỉnh Lào Cai</p>
         </div>
       </div>
 
@@ -98,7 +98,7 @@
             </div>
             <div>
               <h2 class="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-white drop-shadow-sm uppercase">
-                TRƯỜNG THPT X
+                TRƯỜNG THPT TRẦN PHÚ
               </h2>
               <p class="text-indigo-200 text-xs sm:text-sm mt-1 max-w-2xl leading-snug line-clamp-2">
                 Hệ thống số hóa toàn diện: Quản lý nhiệm vụ; đăng ký nghỉ và theo dõi lịch dạy thay, dạy bù; nề nếp học sinh; kế hoạch hoạt động giáo dục nhà trường.
@@ -1070,7 +1070,7 @@
           </div>
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900 uppercase">KẾ HOẠCH HOẠT ĐỘNG NHÀ TRƯỜNG</h2>
-            <p class="text-xs text-slate-500 font-medium">Năm học 2026 - 2027 • Trường THPT X</p>
+            <p class="text-xs text-slate-500 font-medium">Năm học 2026 - 2027 • Trường THPT Trần Phú</p>
           </div>
         </div>
       </div>
@@ -1275,23 +1275,7 @@
         <div id="google-signin-btn"></div>
       </div>
 
-     <!-- 👇 ĐOẠN CODE 2 NÚT DEMO ĐÃ SỬA CHUẨN 👇 -->
-      <div id="demo-login-wrapper" class="pt-4 mt-2 border-t border-slate-100">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-          Hoặc trải nghiệm nhanh (Không cần tài khoản Google)
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button type="button" onclick="loginWithDemo('DEMO_TOKEN_GV', this)" class="w-full py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl border border-indigo-200 transition flex items-center justify-center gap-1.5 shadow-sm">
-            <span>👨‍🏫</span> Demo Giáo Viên
-          </button>
-          <button type="button" onclick="loginWithDemo('DEMO_TOKEN_BGH', this)" class="w-full py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs rounded-xl border border-amber-200 transition flex items-center justify-center gap-1.5 shadow-sm">
-            <span>👑</span> Demo Ban Giám Hiệu
-          </button>
-        </div>
-      </div>
-      <!-- 👆 KẾT THÚC ĐOẠN DÁN THÊM 👆 -->
-
-    </div>
+         </div>
   </div>
   <!-- MODAL: BÁO CÁO HOÀN THÀNH / NỘP TỆP MINH CHỨNG -->
   <div id="evidence-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
@@ -2154,8 +2138,7 @@ function closeUploadDocModal() {
 
     function isJwtTokenValid(token) {
       if (!token) return false;
-      // Cho phép giữ phiên đăng nhập giả lập khi tải lại trang (F5)
-      if (token === "DEMO_TOKEN_BGH" || token === "DEMO_TOKEN_GV") return true;
+      
       try {
         const payloadBase64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
         const decoded = JSON.parse(atob(payloadBase64));
@@ -4626,7 +4609,7 @@ function onTtcmTeacherChange(selectEl) {
               <tr>
                 <td>
                   <span style="font-size: 12pt;">SỞ GIÁO DỤC VÀ ĐÀO TẠO LÀO CAI</span><br>
-                  <span style="font-size: 12pt; font-weight: bold; text-decoration: underline;">TRƯỜNG THPT X</span>
+                  <span style="font-size: 12pt; font-weight: bold; text-decoration: underline;">TRƯỜNG THPT TRẦN PHÚ</span>
                 </td>
                 <td>
                   <span style="font-size: 12pt; font-weight: bold;">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</span><br>
@@ -4636,7 +4619,7 @@ function onTtcmTeacherChange(selectEl) {
             </table>
             <div class="title-box">PHIẾU BÁO CÁO NGHỈ VÀ DẠY THAY, DẠY BÙ CHƯƠNG TRÌNH</div>
             <div style="margin-left: 15px; margin-bottom: 10px;">
-              <p class="info-line" style="padding-left: 50px;"><b>Kính gửi :</b>&nbsp;&nbsp; Ban Giám Hiệu trường THPT X</p>
+              <p class="info-line" style="padding-left: 50px;"><b>Kính gửi :</b>&nbsp;&nbsp; Ban Giám Hiệu trường THPT Trần Phú</p>
               <p class="info-line" style="padding-left: 110px;">Tổ Chuyên môn: ${ticket.department || ''}</p>
               <p class="info-line"><b>Tên tôi là:</b> ${ticket.teacherName}</p>
               <p class="info-line"><b>Giảng dạy môn :</b> ${ticket.subject}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>Lớp dạy:</b> ${ticket.classesTeaching || 'Theo phân công'}</p>
@@ -5329,7 +5312,7 @@ function onTtcmTeacherChange(selectEl) {
           return p.length === 3 ? `${parseInt(p[2])}/${parseInt(p[1])}/${p[0]}` : dStr;
         };
         const excelRows = [];
-        excelRows.push(["", "TRƯỜNG THPT X"]);
+        excelRows.push(["", "TRƯỜNG THPT TRẦN PHÚ"]);
         excelRows.push(["", "", "", "", "BẢNG TỔNG HỢP THEO LỚP"]);
         excelRows.push(["", "", "", "", "VIỆC THEO DÕI NỀN NẾP HỌC SINH"]);
         excelRows.push([]);
